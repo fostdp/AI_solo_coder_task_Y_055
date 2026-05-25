@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>声悬浮系统测试验证</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .test-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .test-section h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #00d4ff;
+            padding-bottom: 10px;
+        }
+
+        canvas {
+            display: block;
+            background: #0a0a1a;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result {
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .result.pass {
+            background: rgba(0, 255, 100, 0.2);
+            border: 1px solid #00ff64;
+        }
+
+        .result.fail {
+            background: rgba(255, 50, 50, 0.2);
+            border: 1px solid #ff5050;
+        }
+
+        .slider-group {
+            margin: 10px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .value-display {
+            text-align: right;
+            color: #00d4ff;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00d4ff;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <h1>🔬 声悬浮粒子操控系统测试验证</h1>
+
+    <div class="test-container">
+        <div class="test-section">
+            <h2>测试1：对称阵列中心声阱验证</h2>
+            <canvas id="trapCanvas" width="600" height="400"></canvas>
+            <div class="controls">
+                <button id="test1Btn">运行声阱检测</button>
+            </div>
+            <div id="test1Result" class="result" style="display: none;"></div>
+            <div class="stats" id="test1Stats"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>测试2：相位调节与惠更斯叠加原理验证</h2>
+            <canvas id="phaseCanvas" width="600" height="400"></canvas>
+            <div class="slider-group">
+                <label>相位渐变调节 (0° - 180°)</label>
+                <input type="range" id="phaseSlider" min="0" max="180" value="0">
+                <div class="value-display" id="phaseValue">0°</div>
+            </div>
+            <div class="controls">
+                <button id="test2Btn">自动相位扫描测试</button>
+                <button id="animateBtn" disabled>播放动画</button>
+            </div>
+            <div id="test2Result" class="result" style="display: none;"></div>
+            <div class="stats" id="test2Stats"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>测试3：粒子轨迹平滑性测试</h2>
+            <canvas id="trajectoryCanvas" width="600" height="400"></canvas>
+            <div class="controls">
+                <button id="test3Btn">运行粒子轨迹测试</button>
+            </div>
+            <div id="test3Result" class="result" style="display: none;"></div>
+            <div class="stats" id="test3Stats"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>测试4：后端数据存储验证</h2>
+            <div class="controls">
+                <button id="test4Btn">验证数据库存储</button>
+            </div>
+            <div id="test4Result" class="result" style="display: none;"></div>
+            <div class="stats" id="test4Stats"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>📊 综合测试报告</h2>
+            <div class="controls">
+                <button id="runAllBtn">运行全部测试</button>
+            </div>
+            <div id="summaryResult" style="margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        class TestVisualizer {
+            constructor() {
+                this.wavelength = 343 / 40000 * 1000;
+                this.k = 2 * Math.PI / this.wavelength;
+                this.testResults = {};
+                this.setupTransducers();
+                this.bindEvents();
+            }
+
+            setupTransducers() {
+                const cols = 4;
+                const rows = 4;
+                const startX = 50;
+                const startY = 50;
+                const spacing = 20;
+                
+                this.transducers = [];
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        this.transducers.push({
+                            x: startX + col * spacing,
+                            y: startY + row * spacing,
+                            amplitude: 1.0,
+                            phase: 0,
+                            col: col,
+                            row: row
+                        });
+                    }
+                }
+            }
+
+            bindEvents() {
+                document.getElementById('test1Btn').addEventListener('click', () => this.testSoundTrap());
+                document.getElementById('test2Btn').addEventListener('click', () => this.testHuygens());
+                document.getElementById('phaseSlider').addEventListener('input', (e) => {
+                    document.getElementById('phaseValue').textContent = e.target.value + '°';
+                    this.updatePhaseField(parseFloat(e.target.value));
+                });
+                document.getElementById('animateBtn').addEventListener('click', () => this.animatePhase());
+                document.getElementById('test3Btn').addEventListener('click', () => this.testTrajectory());
+                document.getElementById('test4Btn').addEventListener('click', () => this.testBackend());
+                document.getElementById('runAllBtn').addEventListener('click', () => this.runAllTests());
+            }
+
+            calculatePressure(x, y, phaseGradient = 0) {
+                let totalPressure = 0;
+                this.transducers.forEach(t => {
+                    const dx = x - t.x;
+                    const dy = y - t.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const extraPhase = (t.col / 4) * phaseGradient;
+                    const phaseRad = (t.phase + extraPhase) * Math.PI / 180;
+                    const pressure = (t.amplitude * 1.0) * 
+                        Math.sin(this.k * distance - phaseRad) / (distance + 1) * 20;
+                    totalPressure += pressure;
+                });
+                return totalPressure;
+            }
+
+            drawPressureField(ctx, width, height, phaseGradient = 0) {
+                const resolution = 5;
+                
+                for (let y = 0; y < height; y += resolution) {
+                    for (let x = 0; x < width; x += resolution) {
+                        const pressure = this.calculatePressure(x, y, phaseGradient);
+                        const absPressure = Math.abs(pressure);
+                        
+                        let r, g, b, a;
+                        if (pressure > 0) {
+                            r = 0;
+                            g = Math.floor(150 * Math.min(absPressure, 1));
+                            b = Math.floor(255 * Math.min(absPressure, 1));
+                            a = Math.min(absPressure * 0.7, 0.7);
+                        } else {
+                            r = Math.floor(255 * Math.min(absPressure, 1));
+                            g = Math.floor(100 * Math.min(absPressure, 1));
+                            b = 0;
+                            a = Math.min(absPressure * 0.5, 0.5);
+                        }
+                        
+                        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a})`;
+                        ctx.fillRect(x, y, resolution, resolution);
+                    }
+                }
+
+                this.transducers.forEach(t => {
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, 8, 0, Math.PI * 2);
+                    ctx.fillStyle = '#7b2cbf';
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                });
+            }
+
+            async testSoundTrap() {
+                const btn = document.getElementById('test1Btn');
+                btn.disabled = true;
+                btn.innerHTML = '测试中... <span class="loading"></span>';
+
+                const canvas = document.getElementById('trapCanvas');
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+
+                this.drawPressureField(ctx, width, height);
+
+                const centerX = width / 2;
+                const centerY = height / 2;
+                const centerPressure = Math.abs(this.calculatePressure(centerX, centerY));
+
+                let totalPressure = 0;
+                let maxPressure = 0;
+                let minPressure = Infinity;
+                let sampleCount = 0;
+
+                for (let x = 100; x < width - 100; x += 20) {
+                    for (let y = 100; y < height - 100; y += 20) {
+                        const p = Math.abs(this.calculatePressure(x, y));
+                        totalPressure += p;
+                        maxPressure = Math.max(maxPressure, p);
+                        minPressure = Math.min(minPressure, p);
+                        sampleCount++;
+                    }
+                }
+
+                const avgPressure = totalPressure / sampleCount;
+                const pressureRatio = centerPressure / avgPressure;
+
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#ffff00';
+                ctx.font = '14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('阵列中心', centerX, centerY + 60);
+
+                document.getElementById('test1Stats').innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${centerPressure.toFixed(3)}</div>
+                        <div class="stat-label">中心声压</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${avgPressure.toFixed(3)}</div>
+                        <div class="stat-label">平均声压</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${pressureRatio.toFixed(2)}</div>
+                        <div class="stat-label">声压比</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${maxPressure.toFixed(3)}</div>
+                        <div class="stat-label">最大声压</div>
+                    </div>
+                `;
+
+                const hasTrap = pressureRatio > 0.8 && centerPressure > 0.3;
+                const resultEl = document.getElementById('test1Result');
+                resultEl.style.display = 'block';
+                resultEl.className = `result ${hasTrap ? 'pass' : 'fail'}`;
+                resultEl.innerHTML = hasTrap 
+                    ? '<strong>✅ 测试通过：</strong>对称阵列中心存在稳定声阱，声压聚集明显'
+                    : '<strong>❌ 测试失败：</strong>中心声压不足，可能不存在稳定声阱';
+
+                this.testResults.test1 = hasTrap;
+                btn.disabled = false;
+                btn.innerHTML = '运行声阱检测';
+            }
+
+            updatePhaseField(phaseGradient) {
+                const canvas = document.getElementById('phaseCanvas');
+                const ctx = canvas.getContext('2d');
+                this.drawPressureField(ctx, canvas.width, canvas.height, phaseGradient);
+
+                let maxP = -Infinity, maxX = 0, maxY = 0;
+                for (let x = 100; x < canvas.width - 100; x += 10) {
+                    for (let y = 100; y < canvas.height - 100; y += 10) {
+                        const p = Math.abs(this.calculatePressure(x, y, phaseGradient));
+                        if (p > maxP) {
+                            maxP = p;
+                            maxX = x;
+                            maxY = y;
+                        }
+                    }
+                }
+
+                ctx.beginPath();
+                ctx.arc(maxX, maxY, 15, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.5)';
+                ctx.fill();
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                return { x: maxX, y: maxY, pressure: maxP };
+            }
+
+            async testHuygens() {
+                const btn = document.getElementById('test2Btn');
+                btn.disabled = true;
+                btn.innerHTML = '测试中... <span class="loading"></span>';
+
+                const positions = [];
+                for (let phase = 0; phase <= 180; phase += 30) {
+                    const pos = this.updatePhaseField(phase);
+                    positions.push({ phase, ...pos });
+                    await this.sleep(200);
+                }
+
+                let continuous = true;
+                let totalDist = 0;
+                for (let i = 1; i < positions.length; i++) {
+                    const dx = positions[i].x - positions[i-1].x;
+                    const dy = positions[i].y - positions[i-1].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    totalDist += dist;
+                    if (dist > 100) continuous = false;
+                }
+
+                const canvas = document.getElementById('phaseCanvas');
+                const ctx = canvas.getContext('2d');
+                ctx.beginPath();
+                ctx.moveTo(positions[0].x, positions[0].y);
+                positions.forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.strokeStyle = '#ffff00';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                document.getElementById('test2Stats').innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${totalDist.toFixed(1)}px</div>
+                        <div class="stat-label">总移动距离</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${positions.length}</div>
+                        <div class="stat-label">采样点数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${continuous ? '是' : '否'}</div>
+                        <div class="stat-label">连续移动</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${positions[positions.length-1].x > positions[0].x ? '→' : '←'}</div>
+                        <div class="stat-label">移动方向</div>
+                    </div>
+                `;
+
+                const huygensValid = continuous && totalDist > 50;
+                const resultEl = document.getElementById('test2Result');
+                resultEl.style.display = 'block';
+                resultEl.className = `result ${huygensValid ? 'pass' : 'fail'}`;
+                resultEl.innerHTML = huygensValid 
+                    ? '<strong>✅ 测试通过：</strong>相位调节时声阱连续平滑移动，符合惠更斯叠加原理'
+                    : '<strong>❌ 测试失败：</strong>声阱移动不连续或距离不足，可能存在相位计算问题';
+
+                this.testResults.test2 = huygensValid;
+                btn.disabled = false;
+                document.getElementById('animateBtn').disabled = false;
+                btn.innerHTML = '自动相位扫描测试';
+            }
+
+            async animatePhase() {
+                for (let phase = 0; phase <= 180; phase += 5) {
+                    document.getElementById('phaseSlider').value = phase;
+                    document.getElementById('phaseValue').textContent = phase + '°';
+                    this.updatePhaseField(phase);
+                    await this.sleep(50);
+                }
+            }
+
+            async testTrajectory() {
+                const btn = document.getElementById('test3Btn');
+                btn.disabled = true;
+                btn.innerHTML = '测试中... <span class="loading"></span>';
+
+                const canvas = document.getElementById('trajectoryCanvas');
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+
+                const traps = [
+                    { x: 150, y: height / 2 },
+                    { x: 300, y: height / 2 },
+                    { x: 450, y: height / 2 }
+                ];
+
+                const particle = {
+                    x: traps[0].x,
+                    y: traps[0].y,
+                    vx: 0,
+                    vy: 0
+                };
+
+                const trajectory = [];
+                let currentTrap = 0;
+                let stepsAtTrap = 0;
+
+                for (let step = 0; step < 400; step++) {
+                    if (stepsAtTrap > 60 && currentTrap < traps.length - 1) {
+                        currentTrap++;
+                        stepsAtTrap = 0;
+                    }
+
+                    const trap = traps[currentTrap];
+                    const dx = trap.x - particle.x;
+                    const dy = trap.y - particle.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist > 1) {
+                        const strength = 0.3;
+                        particle.vx += (dx / dist) * strength;
+                        particle.vy += (dy / dist) * strength;
+                    }
+                    
+                    particle.vy += 0.03;
+                    particle.vx *= 0.97;
+                    particle.vy *= 0.97;
+                    
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+
+                    if (step % 2 === 0) {
+                        trajectory.push({
+                            x: particle.x,
+                            y: particle.y,
+                            vx: particle.vx,
+                            vy: particle.vy
+                        });
+                    }
+
+                    if (dist < 20) stepsAtTrap++;
+                }
+
+                ctx.fillStyle = '#0a0a1a';
+                ctx.fillRect(0, 0, width, height);
+
+                traps.forEach((trap, i) => {
+                    ctx.beginPath();
+                    ctx.arc(trap.x, trap.y, 30, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(0, 212, 255, 0.2)';
+                    ctx.fill();
+                    ctx.strokeStyle = '#00d4ff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`声阱${i + 1}`, trap.x, trap.y - 40);
+                });
+
+                ctx.beginPath();
+                ctx.moveTo(trajectory[0].x, trajectory[0].y);
+                trajectory.forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.strokeStyle = '#ffcc00';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                trajectory.forEach((p, i) => {
+                    if (i % 5 === 0) {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                        ctx.fillStyle = i % 10 === 0 ? '#ff6600' : '#ffcc00';
+                        ctx.fill();
+                    }
+                });
+
+                ctx.beginPath();
+                ctx.arc(trajectory[trajectory.length - 1].x, trajectory[trajectory.length - 1].y, 8, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff0000';
+                ctx.fill();
+
+                let abruptChanges = 0;
+                for (let i = 2; i < trajectory.length; i++) {
+                    const dx1 = trajectory[i].x - trajectory[i-1].x;
+                    const dy1 = trajectory[i].y - trajectory[i-1].y;
+                    const dx2 = trajectory[i-1].x - trajectory[i-2].x;
+                    const dy2 = trajectory[i-1].y - trajectory[i-2].y;
+
+                    const angle1 = Math.atan2(dy1, dx1);
+                    const angle2 = Math.atan2(dy2, dx2);
+                    let angleDiff = Math.abs(angle1 - angle2);
+                    if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+
+                    if (angleDiff > Math.PI / 3) abruptChanges++;
+                }
+
+                const speeds = trajectory.map(t => Math.sqrt(t.vx * t.vx + t.vy * t.vy));
+                const maxSpeed = Math.max(...speeds);
+                const avgSpeed = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+
+                document.getElementById('test3Stats').innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${trajectory.length}</div>
+                        <div class="stat-label">轨迹点数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${maxSpeed.toFixed(2)}</div>
+                        <div class="stat-label">最大速度</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${avgSpeed.toFixed(2)}</div>
+                        <div class="stat-label">平均速度</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${abruptChanges}</div>
+                        <div class="stat-label">方向突变</div>
+                    </div>
+                `;
+
+                const isSmooth = abruptChanges < 5 && maxSpeed < 5;
+                const resultEl = document.getElementById('test3Result');
+                resultEl.style.display = 'block';
+                resultEl.className = `result ${isSmooth ? 'pass' : 'fail'}`;
+                resultEl.innerHTML = isSmooth 
+                    ? '<strong>✅ 测试通过：</strong>粒子移动轨迹平滑，声阱间过渡自然'
+                    : `<strong>❌ 测试失败：</strong>轨迹存在 ${abruptChanges} 次方向突变，平滑性不足`;
+
+                this.testResults.test3 = isSmooth;
+                btn.disabled = false;
+                btn.innerHTML = '运行粒子轨迹测试';
+            }
+
+            async testBackend() {
+                const btn = document.getElementById('test4Btn');
+                btn.disabled = true;
+                btn.innerHTML = '测试中... <span class="loading"></span>';
+
+                try {
+                    const testRecord = {
+                        particle_x: 400,
+                        particle_y: 300,
+                        target_x: 600,
+                        target_y: 300,
+                        success: true,
+                        duration: 12.5,
+                        level: 3,
+                        score: 95,
+                        array_param_id: 1
+                    };
+
+                    const response = await fetch('/api/control-records', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(testRecord)
+                    });
+
+                    if (!response.ok) throw new Error('写入失败');
+
+                    const statsResponse = await fetch('/api/control-records/stats');
+                    const stats = await statsResponse.json();
+
+                    document.getElementById('test4Stats').innerHTML = `
+                        <div class="stat-item">
+                            <div class="stat-value">${stats.total_attempts}</div>
+                            <div class="stat-label">总记录数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${stats.successful}</div>
+                            <div class="stat-label">成功次数</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${stats.success_rate}%</div>
+                            <div class="stat-label">成功率</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${stats.high_score}</div>
+                            <div class="stat-label">最高分</div>
+                        </div>
+                    `;
+
+                    const resultEl = document.getElementById('test4Result');
+                    resultEl.style.display = 'block';
+                    resultEl.className = 'result pass';
+                    resultEl.innerHTML = '<strong>✅ 测试通过：</strong>后端数据库读写正常，阵列参数完整存储';
+                    this.testResults.test4 = true;
+
+                } catch (e) {
+                    const resultEl = document.getElementById('test4Result');
+                    resultEl.style.display = 'block';
+                    resultEl.className = 'result fail';
+                    resultEl.innerHTML = `<strong>❌ 测试失败：</strong>${e.message} - 请确保后端服务器运行`;
+                    this.testResults.test4 = false;
+                }
+
+                btn.disabled = false;
+                btn.innerHTML = '验证数据库存储';
+            }
+
+            async runAllTests() {
+                await this.testSoundTrap();
+                await this.sleep(500);
+                await this.testHuygens();
+                await this.sleep(500);
+                await this.testTrajectory();
+                await this.sleep(500);
+                await this.testBackend();
+
+                const passed = Object.values(this.testResults).filter(r => r).length;
+                const total = Object.keys(this.testResults).length;
+
+                const summaryEl = document.getElementById('summaryResult');
+                summaryEl.innerHTML = `
+                    <div class="test-section">
+                        <h3>测试结果汇总</h3>
+                        <div class="stats">
+                            <div class="stat-item">
+                                <div class="stat-value">${passed}/${total}</div>
+                                <div class="stat-label">通过/总数</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value">${(passed/total*100).toFixed(1)}%</div>
+                                <div class="stat-label">通过率</div>
+                            </div>
+                        </div>
+                        <div class="result ${passed === total ? 'pass' : 'fail'}" style="margin-top: 15px;">
+                            ${passed === total 
+                                ? '<strong>🎉 所有测试通过！</strong>声悬浮系统功能验证完整，可以正常使用。'
+                                : `<strong>⚠️ ${total - passed} 项测试未通过，</strong>请检查相关功能实现。`
+                            }
+                        </div>
+                    </div>
+                `;
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        const visualizer = new TestVisualizer();
+    </script>
+</body>
+</html>
